@@ -7,7 +7,7 @@ describe("TIMEŒ CHAMBER historical timeline agent", () => {
     const trace = run(chamberTimelineAgent, [
       { eventId: "e1", eventType: "booking", timestamp: "2026-01-02T10:00:00Z" },
       { eventId: "e2", eventType: "maintenance", timestamp: null },
-      { eventId: "e3", eventType: "payment", timestamp: "not-a-date" },
+      { eventId: "e3", eventType: "payment", timestamp: "2026-02-31" },
       { eventId: "e4", eventType: "check-in", timestamp: "2026-01-01" },
     ], { seed: 1, startMs: 0, stepMs: 1 });
 
