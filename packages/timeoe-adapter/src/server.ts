@@ -196,7 +196,7 @@ const server = createServer(async (req, res) => {
       return;
     }
 
-    const whatIfMatch = url.pathname.match(/^\\/v1\\/traces\\/([0-9a-f-]{36})\\/what-if$/i);
+    const whatIfMatch = url.pathname.match(/^\/v1\/traces\/([0-9a-f-]{36})\/what-if$/i);
     if (req.method === "POST" && whatIfMatch) {
       const body = await bodyJson(req);
       const businessId = requireText(body.businessId, "businessId");
