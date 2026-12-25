@@ -28,7 +28,9 @@ function timestampMs(value: string | null): number | null {
   if (value === null) return null;
   if (!ISO_DATE_RE.test(value)) return Number.NaN;
   const [year, month, day] = value.slice(0, 10).split("-").map(Number);
-  const calendarDate = new Date(Date.UTC(year!, month! - 1, day!));
+  const calendarDate = new Date(0);
+  calendarDate.setUTCFullYear(year!, month! - 1, day!);
+  calendarDate.setUTCHours(0, 0, 0, 0);
   if (calendarDate.getUTCFullYear() !== year || calendarDate.getUTCMonth() !== month! - 1 || calendarDate.getUTCDate() !== day) return Number.NaN;
   const parsed = Date.parse(value);
   return Number.isFinite(parsed) ? parsed : Number.NaN;
