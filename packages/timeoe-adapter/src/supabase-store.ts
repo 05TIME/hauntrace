@@ -103,6 +103,11 @@ export class SupabaseTraceStore implements TraceStore {
     if (!row) return null;
     if (row.business_id !== businessId || row.trace_id !== traceId) return null;
 
+    const payload = JSON.stringify(row.payload);
+    if (typeof payload !== "string") throw new Error("Supabase returned an invalid trace payload");
+    const recordedAt = new Date(row.recorded_at);
+    if (!Number.isFinite(recordedAt.getTime())) throw new Error("Supabase returned an invalid recorded_at timestamp");
+
     return {
       traceId: row.trace_id,
       businessId: row.business_id,
@@ -112,8 +117,8 @@ export class SupabaseTraceStore implements TraceStore {
       commandId: row.command_id,
       ...(row.task_id === null ? {} : { taskId: row.task_id }),
       schemaVersion: row.schema_version,
-      recordedAt: new Date(row.recorded_at).toISOString(),
-      payload: JSON.stringify(row.payload),
+      recordedAt: recordedAt.toISOString(),
+      payload,
     };
   }
 
