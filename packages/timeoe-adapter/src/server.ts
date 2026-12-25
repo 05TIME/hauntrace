@@ -196,6 +196,43 @@ const server = createServer(async (req, res) => {
       return;
     }
 
+    const whatIfMatch = url.pathname.match(/^\\/v1\\/traces\\/([0-9a-f-]{36})\\/what-if$/i);
+    if (req.method === "POST" && whatIfMatch) {
+      const body = await bodyJson(req);
+      const businessId = requireText(body.businessId, "businessId");
+      const traceId = whatIfMatch[1]!;
+      if (!UUID_RE.test(businessId) || !UUID_RE.test(traceId)) {
+        throw new AdapterError("businessId and traceId must be UUIDs", "INVALID_INPUT");
+      }
+      if (!Array.isArray(body.patches) || body.patches.length > 1_000) {
+        throw new AdapterError("patches must be an array with at most 1,000 items", "INVALID_INPUT");
+      }
+      const patches = new Map<string, { timestamp?: string | null }>();
+      for (const raw of body.patches) {
+        if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
+          throw new AdapterError("Each what-if patch must be an object", "INVALID_INPUT");
+        }
+        const patch = raw as Record<string, unknown>;
+        const eventId = requireText(patch.eventId, "patch eventId");
+        if (patch.timestamp !== undefined && patch.timestamp !== null) {
+          patches.set(eventId, { timestamp: requireText(patch.timestamp, "patch timestamp", 64) });
+        } else {
+          patches.set(eventId, { timestamp: null });
+        }
+      }
+      const result = await adapterFor(auth.token).whatIfRun(
+        scopeFor(businessId, auth.userId),
+        traceId,
+        (rawObservation) => {
+          const observation = rawObservation as ChamberEventObservation;
+          const patch = patches.get(observation.eventId);
+          return patch ? { ...observation, timestamp: patch.timestamp ?? null } : observation;
+        },
+      );
+      json(res, 200, result);
+      return;
+    }
+
     json(res, 404, { error: "not found" });
   } catch (error) {
     if (error instanceof AdapterError) {
