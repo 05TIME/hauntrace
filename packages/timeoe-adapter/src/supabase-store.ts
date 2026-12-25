@@ -112,7 +112,7 @@ export class SupabaseTraceStore implements TraceStore {
       commandId: row.command_id,
       ...(row.task_id === null ? {} : { taskId: row.task_id }),
       schemaVersion: row.schema_version,
-      recordedAt: row.recorded_at,
+      recordedAt: new Date(row.recorded_at).toISOString(),
       payload: JSON.stringify(row.payload),
     };
   }
