@@ -108,7 +108,7 @@ function scopeFor(businessId: string, actorId: string): AuthenticatedScope {
   return {
     businessId,
     actorId,
-    permissions: new Set(["trace:write", "trace:read", "trace:replay", "trace:what-if"]),
+    permissions: new Set(["trace:write", "trace:read", "trace:replay", "trace:what-if"] as const),
   };
 }
 
