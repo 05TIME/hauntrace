@@ -2,6 +2,7 @@ services:
   - type: web
     name: hauntrace-timeoe-adapter
     runtime: node
+    plan: free
     buildCommand: npm ci && npm run build
     startCommand: npm run start:timeoe-adapter
     healthCheckPath: /health
