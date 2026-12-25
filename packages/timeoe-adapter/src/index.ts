@@ -57,7 +57,7 @@ export interface TraceStore {
 }
 
 export interface AgentRegistry {
-  get(agentId: string, version: string): AgentDefinition<unknown, unknown, unknown> | null;
+  get(agentId: string, version: string): AgentDefinition<any, any, any> | null;
 }
 
 export interface AdapterOptions {
