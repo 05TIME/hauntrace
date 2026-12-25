@@ -214,11 +214,12 @@ const server = createServer(async (req, res) => {
         }
         const patch = raw as Record<string, unknown>;
         const eventId = requireText(patch.eventId, "patch eventId");
-        if (patch.timestamp !== undefined && patch.timestamp !== null) {
-          patches.set(eventId, { timestamp: requireText(patch.timestamp, "patch timestamp", 64) });
-        } else {
-          patches.set(eventId, { timestamp: null });
+        if (!("timestamp" in patch)) {
+          throw new AdapterError("Each patch must specify timestamp (string or null)", "INVALID_INPUT");
         }
+        patches.set(eventId, {
+          timestamp: patch.timestamp === null ? null : requireText(patch.timestamp, "patch timestamp", 64),
+        });
       }
       const result = await adapterFor(auth.token).whatIfRun(
         scopeFor(businessId, auth.userId),
