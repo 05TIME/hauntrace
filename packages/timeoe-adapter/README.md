@@ -15,13 +15,17 @@ Construct `createTimeoeHauntraceAdapter` with:
 2. An `AgentRegistry` that resolves exact, immutable agent versions.
 3. Optional clock, ID generator, size limit, and input sanitizer.
 
+For TIMEŒ CHAMBER, `SupabaseTraceStore` is available. It uses the caller's Supabase publishable key and verified user access token; it does not accept or expose a service-role key. It writes JSONB payloads to `public.timeoe_execution_traces` and reads only the requested business/trace pair.
+
 Only call adapter methods after TIMEŒ COMMAND has authenticated and authorized the request. Pass `AuthenticatedScope` from trusted server-side session context; never construct it from client-submitted fields.
+
+The TIMEŒ CHAMBER migration `20261225210744_timeoe_hauntrace_execution_traces` creates an append-only table with RLS enabled, no `anon` grants, and only `SELECT`/`INSERT` for `authenticated`. Its current RLS policy is owner-scoped (`owner_id = auth.uid()` and `actor_id = auth.uid()`); it does not yet grant shared business-member access. The CHAMBER project currently has no `businesses` or `memberships` tables, so until that authorization model is added, use the authenticated owner's UUID as the tenant/business scope for personal chambers.
 
 The storage implementation must:
 - Enforce `businessId` in every read and write query.
-- Use private storage and row-level security; deny anonymous access.
-- Prevent updates/deletes by ordinary application roles unless a separately audited retention workflow requires them.
-- Apply database uniqueness to `traceId` and appropriate business scope.
+- Use the caller's verified access token so RLS is enforced; never put a service-role key in a client or browser.
+- Deny anonymous access and avoid update/delete operations for immutable traces.
+- Apply database uniqueness to `traceId` within the tenant scope.
 - Keep credentials and secrets out of observations and agent state.
 
 ## Operations
@@ -32,7 +36,7 @@ The storage implementation must:
 - `replayRun`: replay using the exact registered agent version; fail closed if unavailable.
 - `whatIfRun`: produce an in-memory counterfactual without persisting or changing the source trace.
 
-The envelope records separate wall-clock `recordedAt` and simulated clock values inside the trace. Schema versions are explicit; unsupported versions fail closed.
+The envelope records separate wall-clock `recordedAt` and simulated clock values inside the trace. Schema versions are explicit; unsupported versions fail closed. Recording rejects traces above 1 MiB or 1,000 observations, and validates JSON-safe trace data before persistence. Retrieval cross-checks envelope metadata against the database row. Counterfactual simulation refuses traces whose hash chain fails verification.
 
 ## Trust limitations
 
