@@ -13,7 +13,8 @@
     "explain": "npm run build --silent && node dist/packages/core/src/explain-cli.js",
     "regen:traces": "npm run build && node dist/apps/shortlet-pricing/src/generate-trace.js && node dist/apps/haunted-npc/src/generate-trace.js",
     "viewer:dev": "npm --prefix viewer run dev",
-    "viewer:build": "npm --prefix viewer install && npm --prefix viewer run build"
+    "viewer:build": "npm --prefix viewer install && npm --prefix viewer run build",
+    "start:timeoe-adapter": "node dist/packages/timeoe-adapter/src/server.js"
   },
   "devDependencies": {
     "@types/node": "^26.6.6",
