@@ -110,3 +110,37 @@ describe("TIMEOE COMMAND adapter", () => {
     })).rejects.toMatchObject({ code: "TRACE_TOO_LARGE" });
   });
 });
+
+
+describe("TIMEOE COMMAND adapter integrity", () => {
+  it("detects a tampered stored trace and refuses counterfactual simulation", async () => {
+    const { adapter, scope, records } = fixture();
+    const saved = await adapter.recordRun(scope, {
+      agentId: "counter", agentVersion: "1", commandId: "cmd-1",
+      observations: [{ value: 1 }], seed: 1, startMs: 0, stepMs: 1,
+    });
+    const key = scope.businessId + ":" + saved.traceId;
+    const stored = records.get(key)!;
+    const payload = JSON.parse(stored.payload);
+    payload.trace.ghosts[0].obs.value = 999;
+    records.set(key, { ...stored, payload: JSON.stringify(payload) });
+
+    expect((await adapter.verify(scope, saved.traceId)).ok).toBe(false);
+    await expect(adapter.whatIfRun(scope, saved.traceId, (obs) => obs))
+      .rejects.toMatchObject({ code: "TRACE_VERIFICATION_FAILED" });
+  });
+
+  it("rejects stored envelope metadata that disagrees with the database row", async () => {
+    const { adapter, scope, records } = fixture();
+    const saved = await adapter.recordRun(scope, {
+      agentId: "counter", agentVersion: "1", commandId: "cmd-1",
+      observations: [{ value: 1 }], seed: 1, startMs: 0, stepMs: 1,
+    });
+    const key = scope.businessId + ":" + saved.traceId;
+    const stored = records.get(key)!;
+    records.set(key, { ...stored, agentId: "different-agent" });
+
+    await expect(adapter.getTrace(scope, saved.traceId))
+      .rejects.toMatchObject({ code: "INVALID_TRACE" });
+  });
+});

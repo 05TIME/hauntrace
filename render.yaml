@@ -1,0 +1,15 @@
+services:
+  - type: web
+    name: hauntrace-timeoe-adapter
+    runtime: node
+    plan: free
+    buildCommand: npm ci && npm run build
+    startCommand: npm run start:timeoe-adapter
+    healthCheckPath: /health
+    envVars:
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_PUBLISHABLE_KEY
+        sync: false
+      - key: TIMEOE_HAUNTRACE_SERVICE_TOKEN
+        sync: false
