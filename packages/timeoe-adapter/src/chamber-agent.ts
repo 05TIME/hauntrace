@@ -27,6 +27,9 @@ const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}(?:T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?(?:Z|[
 function timestampMs(value: string | null): number | null {
   if (value === null) return null;
   if (!ISO_DATE_RE.test(value)) return Number.NaN;
+  const [year, month, day] = value.slice(0, 10).split("-").map(Number);
+  const calendarDate = new Date(Date.UTC(year!, month! - 1, day!));
+  if (calendarDate.getUTCFullYear() !== year || calendarDate.getUTCMonth() !== month! - 1 || calendarDate.getUTCDate() !== day) return Number.NaN;
   const parsed = Date.parse(value);
   return Number.isFinite(parsed) ? parsed : Number.NaN;
 }
