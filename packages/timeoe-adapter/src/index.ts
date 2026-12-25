@@ -66,7 +66,7 @@ export interface AdapterOptions {
   now?: () => Date;
   createId?: () => string;
   maxTraceBytes?: number;
-  /** Redact or reject sensitive observations/state/actions before persistence. */
+  /** Redact or reject sensitive observation inputs before the agent runs. Ensure agent outputs are also non-sensitive. */
   sanitize?: (value: unknown) => unknown;
 }
 
@@ -128,6 +128,10 @@ export function createTimeoeHauntraceAdapter(options: AdapterOptions) {
     const sanitize = options.sanitize ?? ((v: unknown) => v);
     const observations = input.observations.map((o) => sanitize(structuredClone(o)) as O);
     const trace = run(agent, observations, { seed: input.seed, startMs: input.startMs, stepMs: input.stepMs });
+    const chainCheck = verifyChain(trace as Trace<unknown, unknown, unknown>);
+    if (!chainCheck.ok) throw new AdapterError("Generated trace failed hash-chain verification", "TRACE_VERIFICATION_FAILED");
+    const replayCheck = replay(agent, trace);
+    if (!replayCheck.ok) throw new AdapterError("Generated trace failed deterministic replay", "TRACE_REPLAY_FAILED");
     const recordedAt = now().toISOString();
     const traceId = createId();
     const envelope: TraceEnvelope<S, O, A> = {
